@@ -1,0 +1,28 @@
+// Excerpt from the private repository, shown for reading (not runnable on its own).
+// From: app/domain/character/commands/rest.ts (whole file).
+//
+// What it shows: a command is what a button does, written as a pure function
+// from the old state to the new one. It asks the rules for the numbers and
+// cites the rulebook. A curried command (`restWhileCasting(extra, charged)`)
+// takes its arguments first and returns the updater, so a press can be stored
+// and sent as data and run later.
+
+import { getRecoveredSTA, getSTARegen } from "../rules/characteristics"
+import { CampaignCharacter } from "../../types"
+import type { ActionCost } from "../rules/actionCosts"
+import { payCost } from "./cost"
+
+// combat.tex "Rest": "recovers STA by an amount equal to STA/4". The rest's
+// AP is its action's price, paid when it is taken; the treading it
+// allows is a move of its own, made while resting (scene/rules/round/rest.ts).
+export function restCharacter(c: CampaignCharacter): CampaignCharacter {
+  return { ...c, resources: { ...c.resources, STA: getRecoveredSTA(c, c.resources.STA, getSTARegen(c)) } }
+}
+
+// spells.tex "Effortless Spell": "rest while casting a spell. The spell must
+// spend the highest between the rest's AP cost and the spell's AP cost" —
+// the STA a rest recovers, and the AP the rest asks beyond what the cast
+// paid.
+export function restWhileCasting(extra: ActionCost, charged: boolean): (c: CampaignCharacter) => CampaignCharacter {
+  return (c: CampaignCharacter) => restCharacter(payCost(extra, charged)(c))
+}
